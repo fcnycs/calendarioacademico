@@ -616,8 +616,8 @@
   .ev .rel { font-weight: 700; color: var(--tinta); }
   .ev.pasado .num, .ev.pasado .nombre, .ev.pasado .rel { font-weight: 500; color: var(--tinta-suave); }
 
-  /* Fecha cambiada durante el año: a la izquierda, la que había (tachada, en un tono más claro), una flecha
-     y la nueva; junto al nombre, el aviso "Cambió de fecha"; abajo, "Antes: …". */
+  /* Fecha cambiada durante el año: a la izquierda, la que había (más chica, en gris y en un tono más claro), una flecha
+     y la nueva; junto al nombre, el aviso "Cambió de fecha"; abajo, "Antes: …" en gris. */
   .ev.cambiada { grid-template-columns: auto minmax(0, 1fr); }
   .ev .hojitas { display: flex; align-items: center; gap: .3rem; align-self: start; }
   .ev .hojitas .dia { width: 3.25rem; }
@@ -632,16 +632,12 @@
     font-size: 1.375rem;
     font-weight: 700;
     color: var(--tinta-suave);
-    text-decoration: line-through;
-    text-decoration-color: var(--rojo);
-    text-decoration-thickness: 2px;
   }
   .ev .dia.vieja .sem { margin-top: .15rem; font-size: .625rem; color: var(--tinta-suave); }
   .ev .hojitas .flecha { flex: none; width: 1rem; height: 1rem; color: var(--rojo); }
   .etiqueta.cambio, .estado.cambio { border-color: var(--rojo); background: var(--rojo); color: #fff; }
   .ev .nombre .etiqueta.cambio { vertical-align: .18em; }
   .antes { margin: .15rem 0 0; font-size: .875rem; color: var(--tinta-suave); }
-  .antes s { text-decoration-color: var(--rojo); text-decoration-thickness: 1.5px; }
   .ficha .antes { margin-top: .25rem; font-size: .9375rem; }
   .ficha .rotulo .marcas { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .3rem; }
 
@@ -1122,10 +1118,11 @@
 
   // ---------- Fechas que cambiaron durante el año (columna "Fecha modificada" de la hoja) ----------
 
-  // Arriba de todo, un aviso con las que cambiaron, mientras alguna de las dos (la de antes o la nueva) no haya pasado.
+  // Arriba de todo, un aviso con las que cambiaron, hasta que pasa la fecha nueva: el día después ya no aparece
+  // (en la lista sigue marcada). Así no se juntan los avisos de todo el año.
   function renderCambios(hoy) {
     const caja = $("cambios");
-    const lista = eventos.filter((ev) => ev.antes && (diasEntre(hoy, ev.fin) >= 0 || diasEntre(hoy, ev.antes.fin) >= 0));
+    const lista = eventos.filter((ev) => ev.antes && diasEntre(hoy, ev.fin) >= 0);
     caja.hidden = !lista.length;
     caja.innerHTML = !lista.length ? "" :
       '<span class="etiqueta cambio">' + (lista.length === 1 ? "Cambió una fecha" : "Cambiaron " + lista.length + " fechas") + "</span><ul>" +
@@ -1146,11 +1143,11 @@
     return "Antes: " + esc(textoFecha(a, true, otroAnio)) + ". Ahora: <b>" + esc(textoFecha(ev, true, otroAnio)) + "</b>.";
   }
 
-  // Debajo de la fecha nueva, la que había, tachada: "Antes: martes 3 de noviembre".
+  // Debajo de la fecha nueva, la que había, chica y en gris: "Antes: martes 3 de noviembre".
   function lineaAntes(ev) {
     if (!ev.antes) return "";
     const otroAnio = ev.antes.fin.getFullYear() !== ev.fin.getFullYear();
-    return '<p class="antes">Antes: <s>' + esc(textoFecha(ev.antes, true, otroAnio)) + "</s></p>";
+    return '<p class="antes">Antes: ' + esc(textoFecha(ev.antes, true, otroAnio)) + "</p>";
   }
 
   // Arriba, una ficha por tipo: lo que está en curso (primero lo que termina antes) o, si no hay nada en curso, lo próximo.
@@ -1393,7 +1390,7 @@
       (ev.antes ? " cambiada" : "");
     const hojita = (d, clase, extra) => '<div class="dia' + clase + '"' + extra + '><span class="num">' + d.getDate() +
       '</span><span class="sem">' + DIAS_CORTOS[d.getDay()] + "</span></div>";
-    // Si la fecha cambió: la que había (tachada, más clara), una flecha y la nueva; y el aviso al principio del nombre.
+    // Si la fecha cambió: la que había (chica y en gris), una flecha y la nueva; y el aviso al principio del nombre.
     const izquierda = ev.antes
       ? '<div class="hojitas" aria-hidden="true">' + hojita(ev.antes.inicio, " vieja", "") + FLECHA + hojita(i, "", "") + "</div>"
       : hojita(i, "", ' aria-hidden="true"');
