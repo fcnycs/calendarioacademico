@@ -616,6 +616,54 @@
   .ev .rel { font-weight: 700; color: var(--tinta); }
   .ev.pasado .num, .ev.pasado .nombre, .ev.pasado .rel { font-weight: 500; color: var(--tinta-suave); }
 
+  /* Fecha cambiada durante el año: a la izquierda, la que había (tachada, en un tono más claro), una flecha
+     y la nueva; junto al nombre, el aviso "Cambió de fecha"; abajo, "Antes: …". */
+  .ev.cambiada { grid-template-columns: auto minmax(0, 1fr); }
+  .ev .hojitas { display: flex; align-items: center; gap: .3rem; align-self: start; }
+  .ev .hojitas .dia { width: 3.25rem; }
+  .ev .hojitas .dia.vieja { width: 2.5rem; padding: .25rem 0 .27rem; }
+  .ev.color .dia.vieja {
+    border: 1.5px dashed var(--tinta-suave);
+    background: var(--blanco);
+    background: color-mix(in srgb, var(--cat) 30%, #fff);
+    box-shadow: none;
+  }
+  .ev .dia.vieja .num {
+    font-size: 1.375rem;
+    font-weight: 700;
+    color: var(--tinta-suave);
+    text-decoration: line-through;
+    text-decoration-color: var(--rojo);
+    text-decoration-thickness: 2px;
+  }
+  .ev .dia.vieja .sem { margin-top: .15rem; font-size: .625rem; color: var(--tinta-suave); }
+  .ev .hojitas .flecha { flex: none; width: 1rem; height: 1rem; color: var(--rojo); }
+  .etiqueta.cambio, .estado.cambio { border-color: var(--rojo); background: var(--rojo); color: #fff; }
+  .ev .nombre .etiqueta.cambio { vertical-align: .18em; }
+  .antes { margin: .15rem 0 0; font-size: .875rem; color: var(--tinta-suave); }
+  .antes s { text-decoration-color: var(--rojo); text-decoration-thickness: 1.5px; }
+  .ficha .antes { margin-top: .25rem; font-size: .9375rem; }
+  .ficha .rotulo .marcas { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .3rem; }
+
+  /* Arriba, el aviso de las fechas que cambiaron (mientras no hayan pasado). */
+  .cambios {
+    margin: 1.5rem 0 0;
+    padding: .8rem 1.1rem .9rem;
+    border: .125rem solid var(--tinta);
+    border-left: .45rem solid var(--rojo);
+    border-radius: .6rem;
+    background: var(--blanco);
+    box-shadow: 0 .3rem 0 var(--tinta);
+    color: var(--tinta);
+  }
+  .cambios[hidden] { display: none; }
+  .cambios .etiqueta { margin: 0; }
+  .cambios ul { margin: .45rem 0 0; padding: 0; list-style: none; }
+  .cambios li + li { margin-top: .5rem; }
+  .cambios .que { display: block; font-weight: 750; line-height: 1.3; }
+  .cambios .como { display: block; margin-top: .1rem; color: var(--tinta-suave); }
+  .cambios .como b { color: var(--tinta); font-weight: 750; }
+
   /* Lo de docentes y posgrado lleva su color, pero va más chico y sin relieve, para que resalte lo que le importa a un alumno. */
   .ev.quieto { padding: .55rem 0; }
   .ev.quieto .num { font-size: 1.375rem; font-weight: 700; color: var(--tinta-suave); }
@@ -703,6 +751,12 @@
     .ev { grid-template-columns: 2.6rem minmax(0, 1fr); gap: 0 .75rem; }
     .ev .num { font-size: 1.75rem; }
     .ev.quieto .num { font-size: 1.25rem; }
+    .ev .hojitas { gap: .2rem; }
+    .ev .hojitas .dia { width: 2.6rem; }
+    .ev .hojitas .dia.vieja { width: 2.1rem; }
+    .ev .dia.vieja .num { font-size: 1.125rem; }
+    .ev .hojitas .flecha { width: .85rem; height: .85rem; }
+    .cambios { padding-left: .9rem; padding-right: .9rem; }
     .ficha .rotulo, .ficha .cuerpo { padding-left: 1rem; padding-right: 1rem; }
     .pie .firma { gap: .75rem; }
     .uni { font-size: .875rem; }
@@ -736,6 +790,8 @@
       <p class="frase">Ciclo lectivo <span id="ciclo"><strong>2026</strong></span></p>
       <p class="frase">Hoy es <strong id="hoy">…</strong>.</p>
       <button type="button" class="ir-hoy oculto" id="irHoy">Ir a hoy<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v14.5M5.5 12.5 12 19l6.5-6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+
+      <section class="cambios" id="cambios" aria-label="Fechas que cambiaron" hidden></section>
 
       <section class="ahora" id="ahora" aria-label="En curso y lo próximo de cada tipo de fecha" aria-live="polite">
         <p class="espera">Cargando el calendario…</p>
@@ -846,7 +902,7 @@
 
   // El tipo de cada fecha, según lo que dice el texto. El orden importa: "DOCENTES-Programas de asignaturas del
   // 1° cuatrimestre" es de docentes aunque diga cuatrimestre, y "Asueto académico. Día del Docente" es un asueto.
-  // Si la hoja tiene una tercera columna con el tipo escrito ("Feriado", "Exámenes", "Docentes"…), manda esa.
+  // Si la hoja tiene una columna con el título "Tipo" ("Feriado", "Exámenes", "Docentes"…), manda esa.
   const RECONOCER = [
     ["docentes", /^docentes?\b|cargos? interinos?|informe anual docente/],
     ["posgrado", /posgrado|extension\b/],
@@ -871,8 +927,9 @@
   const $ = (id) => document.getElementById(id);
 
   let anioActual = SHEET_CONFIG.sheets[SHEET_CONFIG.defaultYear] ? SHEET_CONFIG.defaultYear : Object.keys(SHEET_CONFIG.sheets)[0];
-  let eventos = [];          // { inicio, fin, dias, tipo, cat, texto, orden }, ordenados por fecha
-  let filtro = "todo";       // "todo", un tipo ("examenes"…) o "docentes" (docentes y posgrado)
+  let eventos = [];          // { inicio, fin, dias, tipo, cat, texto, orden, antes }, ordenados por fecha
+                             // (antes: la fecha que decía la resolución, si después cambió)
+  let filtro = "todo";       // "todo" o un tipo ("examenes"…)
   let ultimaLectura = null;
   let diaMostrado = "";      // el día con el que está dibujada la página ("2026-10-13")
   let primeraVez = true;     // solo al abrir la página se baja hasta la línea de hoy
@@ -1063,6 +1120,39 @@
     });
   }
 
+  // ---------- Fechas que cambiaron durante el año (columna "Fecha modificada" de la hoja) ----------
+
+  // Arriba de todo, un aviso con las que cambiaron, mientras alguna de las dos (la de antes o la nueva) no haya pasado.
+  function renderCambios(hoy) {
+    const caja = $("cambios");
+    const lista = eventos.filter((ev) => ev.antes && (diasEntre(hoy, ev.fin) >= 0 || diasEntre(hoy, ev.antes.fin) >= 0));
+    caja.hidden = !lista.length;
+    caja.innerHTML = !lista.length ? "" :
+      '<span class="etiqueta cambio">' + (lista.length === 1 ? "Cambió una fecha" : "Cambiaron " + lista.length + " fechas") + "</span><ul>" +
+      lista.map((ev) => '<li><span class="que">' + esc(ev.texto) + '</span><span class="como">' + comoCambio(ev) + "</span></li>").join("") +
+      "</ul>";
+  }
+
+  // "Pasa del martes 3 al lunes 2 de noviembre." Si no es un día solo: "Antes: del 3 al 7 de noviembre. Ahora: del 10 al 14 de noviembre."
+  function comoCambio(ev) {
+    const a = ev.antes;
+    const otroAnio = a.fin.getFullYear() !== ev.fin.getFullYear();
+    if (a.tipo === "dia" && ev.tipo === "dia") {
+      const mismoMes = claveMes(a.inicio) === claveMes(ev.inicio);
+      const desde = DIAS[a.inicio.getDay()] + " " + a.inicio.getDate() +
+        (mismoMes ? "" : " de " + MESES[a.inicio.getMonth()] + (otroAnio ? " de " + a.inicio.getFullYear() : ""));
+      return "Pasa del " + esc(desde) + " al <b>" + esc(textoFecha(ev, true, otroAnio)) + "</b>.";
+    }
+    return "Antes: " + esc(textoFecha(a, true, otroAnio)) + ". Ahora: <b>" + esc(textoFecha(ev, true, otroAnio)) + "</b>.";
+  }
+
+  // Debajo de la fecha nueva, la que había, tachada: "Antes: martes 3 de noviembre".
+  function lineaAntes(ev) {
+    if (!ev.antes) return "";
+    const otroAnio = ev.antes.fin.getFullYear() !== ev.fin.getFullYear();
+    return '<p class="antes">Antes: <s>' + esc(textoFecha(ev.antes, true, otroAnio)) + "</s></p>";
+  }
+
   // Arriba, una ficha por tipo: lo que está en curso (primero lo que termina antes) o, si no hay nada en curso, lo próximo.
   function renderAhora(hoy) {
     const fichas = [];
@@ -1095,11 +1185,13 @@
     const cuando = ev.tipo !== "periodo" && /^el \S+ \d+$/.test(frase)
       ? '<b class="res">El ' + esc(textoFecha(ev, true, conAnio)) + "</b>"
       : '<b class="res">' + esc(mayus(frase)) + "</b> · " + esc(textoFecha(ev, conSemana, conAnio));
+    const marcas = (enCurso && ev.tipo === "periodo" ? '<span class="estado">En curso</span>' : "") +
+      (ev.antes ? '<span class="estado cambio">Cambió de fecha</span>' : "");
     let h = '<li class="ficha cat-' + cat + (enCurso ? " encurso" : "") + '">' +
       '<h2 class="rotulo"><span>' + TIPO[cat].nombre + "</span>" +
-      (enCurso && ev.tipo === "periodo" ? '<span class="estado">En curso</span>' : "") + "</h2>" +
+      (marcas ? '<span class="marcas">' + marcas + "</span>" : "") + "</h2>" +
       '<div class="cuerpo"><p class="nombre">' + esc(ev.texto) + "</p>" +
-      '<p class="cuando">' + cuando + "</p>";
+      '<p class="cuando">' + cuando + "</p>" + lineaAntes(ev);
     if (mas > 0) {
       const texto = enCurso
         ? (mas === 1 ? "Hay 1 más en curso" : "Hay " + mas + " más en curso")
@@ -1291,24 +1383,36 @@
     if (!revisionIrHoy) revisionIrHoy = requestAnimationFrame(revisarIrHoy);
   }
 
+  const FLECHA = '<svg class="flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h14.5M12.5 5.5 19 12l-6.5 6.5" ' +
+    'fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
   function itemLista(ev, hoy) {
     const i = ev.inicio;
     const t = TIPO[ev.cat];
-    const clases = "ev " + estado(ev, hoy) + (t.color ? " color cat-" + ev.cat : "") + (t.quieto ? " quieto" : "");
+    const clases = "ev " + estado(ev, hoy) + (t.color ? " color cat-" + ev.cat : "") + (t.quieto ? " quieto" : "") +
+      (ev.antes ? " cambiada" : "");
+    const hojita = (d, clase, extra) => '<div class="dia' + clase + '"' + extra + '><span class="num">' + d.getDate() +
+      '</span><span class="sem">' + DIAS_CORTOS[d.getDay()] + "</span></div>";
+    // Si la fecha cambió: la que había (tachada, más clara), una flecha y la nueva; y el aviso al principio del nombre.
+    const izquierda = ev.antes
+      ? '<div class="hojitas" aria-hidden="true">' + hojita(ev.antes.inicio, " vieja", "") + FLECHA + hojita(i, "", "") + "</div>"
+      : hojita(i, "", ' aria-hidden="true"');
+    const aviso = ev.antes ? '<span class="etiqueta cambio">Cambió de fecha</span><span class="sr">. </span>' : "";
     // En los de un solo día, el número y el día de la semana ya están a la izquierda: la línea dice solo cuándo es.
     const fecha = ev.tipo === "dia"
       ? '<span class="sr">' + esc(mayus(textoFecha(ev, true))) + ". </span>"
       : esc(mayus(textoFecha(ev, false))) + " · ";
     // El tipo: a la vista en los de docentes y posgrado; en los demás lo dice el color (y se lee en voz alta).
     const tipo = t.quieto ? '<span class="etiqueta">' + t.nombre + "</span>" : '<span class="sr">' + t.nombre + ". </span>";
-    return '<li class="' + clases + '">' +
-      '<div class="dia" aria-hidden="true"><span class="num">' + i.getDate() + '</span><span class="sem">' + DIAS_CORTOS[i.getDay()] + "</span></div>" +
-      '<div><p class="nombre"><span class="res">' + esc(ev.texto) + "</span></p>" +
-      '<p class="cuando">' + tipo + fecha + '<span class="rel">' + esc(cuandoEs(ev, hoy)) + "</span></p></div></li>";
+    return '<li class="' + clases + '">' + izquierda +
+      '<div><p class="nombre">' + aviso + '<span class="res">' + esc(ev.texto) + "</span></p>" +
+      '<p class="cuando">' + tipo + fecha + '<span class="rel">' + esc(cuandoEs(ev, hoy)) + "</span></p>" +
+      lineaAntes(ev) + "</div></li>";
   }
 
   function renderTodo(bajarHastaHoy) {
     const hoy = hoyDia();
+    renderCambios(hoy);
     renderAhora(hoy);
     renderProgreso(hoy);
     renderLista(hoy, bajarHastaHoy);
@@ -1357,12 +1461,14 @@
     if (!opc.silencioso) {
       $("ahora").innerHTML = '<p class="espera">Cargando el calendario…</p>';
       $("timelineContainer").innerHTML = '<p class="cargando-lista">Cargando el calendario ' + esc(anioActual) + "…</p>";
+      $("cambios").hidden = true;
       pedirRevisionIrHoy();
     }
     googleListo().then(() => {
       const hoja = SHEET_CONFIG.sheets[anioActual];
+      // headers=1: la primera fila de la hoja son los títulos de las columnas ("Fecha", "Acontecimiento", "Fecha modificada").
       const query = new google.visualization.Query(
-        "https://docs.google.com/spreadsheets/d/" + SHEET_CONFIG.spreadsheetId + "/gviz/tq?sheet=" + encodeURIComponent(hoja.sheetName)
+        "https://docs.google.com/spreadsheets/d/" + SHEET_CONFIG.spreadsheetId + "/gviz/tq?headers=1&sheet=" + encodeURIComponent(hoja.sheetName)
       );
       query.setTimeout(30);
       query.send((respuesta) => { if (id === consulta) recibir(respuesta, hoja, opc); });
@@ -1376,19 +1482,37 @@
       return;
     }
     const tabla = respuesta.getDataTable();
+    // Las columnas: A "Fecha" (la de la resolución), B "Acontecimiento" y C "Fecha modificada" (la nueva, si la fecha
+    // cambió durante el año; se escribe igual que en A). Se reconocen por el título; si la C no tiene título, igual
+    // se toma como fecha modificada. Una columna con el título "Tipo", si la hay, dice el tipo de fecha.
+    const titulos = [];
+    for (let c = 0; c < tabla.getNumberOfColumns(); c++) titulos.push(sinTildes(tabla.getColumnLabel(c) || ""));
+    const colTipo = titulos.findIndex((t) => /^tipo\b/.test(t));
+    let colCambio = titulos.findIndex((t, c) => c > 1 && /modific|cambi|nueva/.test(t));
+    if (colCambio < 0 && titulos.length > 2 && colTipo !== 2) colCambio = 2;
     const nuevos = [];
     for (let r = 0; r < tabla.getNumberOfRows(); r++) {
       const crudo = tabla.getValue(r, 1);
       const texto = String(crudo == null ? "" : crudo).replace(/\s+/g, " ").trim();
       if (!texto) continue;
       const valor = tabla.getValue(r, 0);
-      const fecha = leerFecha(valor, hoja.year);
+      let fecha = leerFecha(valor, hoja.year);
       if (!fecha) {
         if (!/^\s*fecha\s*$/i.test(String(valor))) console.warn("Calendario: no se pudo leer la fecha", valor, "→", texto);
         continue;
       }
+      // Si cambió, vale la fecha nueva para todo (orden, fichas, "en 2 semanas"…) y la de la resolución queda en "antes".
+      const otra = colCambio >= 0 ? tabla.getValue(r, colCambio) : null;
+      if (otra != null && String(otra).trim() !== "") {
+        const nueva = leerFecha(otra, hoja.year);
+        if (!nueva) console.warn("Calendario: no se pudo leer la fecha modificada", otra, "→", texto);
+        else if (claveDia(nueva.inicio) !== claveDia(fecha.inicio) || claveDia(nueva.fin) !== claveDia(fecha.fin)) {
+          nueva.antes = fecha;
+          fecha = nueva;
+        }
+      }
       fecha.texto = texto;
-      fecha.cat = tipoDe(texto, tabla.getNumberOfColumns() > 2 ? tabla.getValue(r, 2) : null);
+      fecha.cat = tipoDe(texto, colTipo >= 0 ? tabla.getValue(r, colTipo) : null);
       fecha.orden = r;
       nuevos.push(fecha);
     }
@@ -1401,6 +1525,7 @@
 
   function mostrarError(mensaje, opc) {
     if (opc.silencioso && eventos.length) { renderTodo(false); return; }   // sigue con lo que tenía, ya con el día nuevo
+    $("cambios").hidden = true;
     $("ahora").innerHTML = '<p class="aviso">No se pudo cargar el calendario.</p>' +
       '<button type="button" class="reintentar">Reintentar</button>';
     $("timelineContainer").innerHTML = '<div class="falla"><p><strong>No se pudieron leer las fechas.</strong> ' +
