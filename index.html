@@ -1,196 +1,76 @@
 <!DOCTYPE html>
-<!--
-  Calendario académico · Facultad de Ciencias Naturales y Ciencias de la Salud (UNPSJB)
-  Autor: Cristian Ariel Galego, 2025-2026.⁠​‌​​​​‌‌​‌​​​​​‌​‌​​​‌‌‌​​‌​‌‌​‌​​‌‌​​‌​​​‌‌​​​​​​‌‌​​‌​​​‌‌​‌‌​⁠
-  Desarrollado con asistencia de Claude (IA de Anthropic).
-  Diseño adaptado al del sitio nuevo de la Facultad.
--->
 <html lang="es-AR">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<meta name="theme-color" content="#1f27c8">
+<meta name="theme-color" content="#1a8f5a">
 <title>Calendario Académico - FCNyCS UNPSJB</title>
 <meta name="description" content="Fechas del ciclo lectivo de la Facultad de Ciencias Naturales y Ciencias de la Salud (UNPSJB): inscripciones, turnos de exámenes, feriados y recesos.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Calendario Académico - FCNyCS UNPSJB">
 <meta property="og:description" content="Fechas del ciclo lectivo: inscripciones, turnos de exámenes, feriados y recesos.">
-<meta name="author" content="Cristian Ariel Galego">
 
-<!-- Letras del sitio nuevo: Raleway (textos) y Poppins (menú, botones y fechas). Si no cargan, quedan las del sistema. -->
+<!-- Tipografía: Archivo, de Omnibus-Type (Buenos Aires), la misma de "Quiero Inscribirme". Si no carga, la página usa la del sistema. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Raleway:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+
+<script>
+  /* Fondo de la página: una imagen distinta en cada carga, siempre en este orden (como en "Quiero Inscribirme").
+     Las imágenes están en la carpeta "fondos". Cada una lleva su tono oscuro, que se ve mientras carga
+     (y, en pantallas anchas, alrededor de la imagen). Para sumar o sacar imágenes, editá esta lista. */
+  (function () {
+    var FONDOS = [
+      ["01", "#0d1709"],  // hoja (verde)
+      ["02", "#07070c"],  // ADN (azul)
+      ["03", "#3f3247"],  // montañas (violeta)
+      ["04", "#0e0905"],  // microscopio (cobre)
+      ["05", "#1a0c08"],  // anatomía (carmesí)
+      ["06", "#0f190e"],  // placa de Petri (verde)
+      ["07", "#0a080e"],  // planeta (índigo)
+      ["08", "#021213"],  // vara de Asclepio (turquesa)
+      ["09", "#080f07"],  // nervaduras de una hoja (verde)
+      ["10", "#27121c"]   // células (magenta)
+    ];
+    // Recuerda la última imagen para no repetirla: primero en el navegador y, si no se puede, en la pestaña.
+    var anterior = NaN;
+    try { anterior = parseInt(localStorage.getItem("cal-fondo"), 10); } catch (e) {}
+    if (isNaN(anterior)) {
+      try { anterior = parseInt(history.state && history.state.calFondo, 10); } catch (e) {}
+    }
+    var i = isNaN(anterior) ? Math.floor(Math.random() * FONDOS.length) : (anterior + 1) % FONDOS.length;
+    try { localStorage.setItem("cal-fondo", String(i)); } catch (e) {}
+    try { history.replaceState(Object.assign({}, history.state, { calFondo: i }), ""); } catch (e) {}
+    var url = "fondos/" + FONDOS[i][0] + ".jpg";
+    var raiz = document.documentElement.style;
+    raiz.setProperty("--fondo-img", 'url("' + url + '")');
+    raiz.setProperty("--fondo-tono", FONDOS[i][1]);
+    try {   // que la imagen empiece a bajar cuanto antes
+      var l = document.createElement("link");
+      l.rel = "preload";
+      l.as = "image";
+      l.href = url;
+      document.head.appendChild(l);
+    } catch (e) {}
+  })();
+</script>
 
 <style>
-  /* ==========================================================================
-     Diseño del sitio nuevo de la Facultad (FCN futura): colores, letras, cabecera, portada y pie.
-     Copiado del sitio para que esta página se vea como parte de él.
-     ========================================================================== */
   :root {
-    --azul: #1f27c8;          /* el azul del sitio: cabecera, pie, títulos y enlaces */
-    --azul-hover: #161da0;
-    --azul-fondo: #eef0ff;    /* fondo suave para lo que se marca al pasar el mouse */
-    --verde: #7ed6a6;         /* verde de acento: botón "Servicios" y franja de novedades */
-    --verde-hover: #6fcc99;
-    --verde-oscuro: #1b8f5a;  /* títulos en verde ("Sedes") y enlaces sobre blanco */
-    --texto: #333333;         /* el texto del sitio */
-    --texto-suave: #686868;   /* fechas y datos secundarios */
-    --linea: #e4e6f2;
-    --gris-fondo: #f5f6fa;
+    --fondo-img: none;       /* imagen de fondo: la elige el script de arriba en cada carga */
+    --fondo-tono: #0d1709;   /* y su tono oscuro */
     --blanco: #ffffff;
-    --amarillo: #ffee58;      /* resaltador (el amarillo del sitio) */
-    --rojo: #c62828;
-    --fuente: "Raleway", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;     /* textos y títulos */
-    --fuente-ui: "Poppins", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;  /* menú, botones, fechas */
-  }
-
-  *, *::before, *::after { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-  body {
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-    margin: 0;
-    background: var(--blanco);
-    color: var(--texto);
-    font-family: var(--fuente);
-    font-size: 1.0625rem;
-    line-height: 1.45;
-    letter-spacing: -.1px;
-    font-variant-numeric: lining-nums;   /* Raleway trae números "antiguos" por defecto: en fechas se leen mejor estos */
-  }
-  main { flex: 1 0 auto; }
-  .sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .contenedor { max-width: 75rem; margin: 0 auto; padding-left: 1.5rem; padding-right: 1.5rem; }
-
-  /* ---------- Cabecera: la barra azul del sitio, solo con el logo ---------- */
-  .sitio-cab {
-    position: relative;
-    z-index: 20;
-    background: var(--azul);
-    box-shadow: 0 4px 10px rgba(0, 0, 0, .18);
-  }
-  .sitio-cab .fila {
-    display: flex;
-    align-items: center;
-    max-width: 85rem;
-    margin: 0 auto;
-    padding: 1rem 1.5rem;
-  }
-  .sitio-logo { display: block; width: 12.5rem; height: auto; }
-  @media (max-width: 30rem) {
-    .sitio-cab .fila { padding: .75rem 1rem; }
-    .sitio-logo { width: 9.5rem; }
-  }
-
-  /* ---------- Portada: la imagen del sitio (el campus en azul y verde) con el título encima ---------- */
-  .portada {
-    position: relative;
-    overflow: hidden;
-    background: var(--azul) url("sitio/portada.jpg") 30% 50% / cover no-repeat;
-    color: #fff;
-  }
-  .portada::before {   /* un velo azul a la izquierda, para que el título se lea siempre */
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, rgba(24, 30, 160, .86), rgba(24, 30, 160, .6) 50%, rgba(24, 30, 160, .15) 85%);
-  }
-  .portada .contenedor { position: relative; padding-top: 3rem; padding-bottom: 3.25rem; }
-  .portada .antetitulo {
-    margin: 0 0 .5rem;
-    font: 600 .875rem/1.2 var(--fuente-ui);
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    opacity: .92;
-  }
-  .portada h1 {
-    margin: 0;
-    font-family: var(--fuente);
-    font-size: 2.5rem;
-    font-size: clamp(2.125rem, 1.4rem + 3vw, 3.25rem);
-    font-weight: 800;
-    line-height: 1.08;
-    letter-spacing: -.01em;
-    text-wrap: balance;
-  }
-  .portada .bajada {
-    margin: .7rem 0 0;
-    max-width: 40em;
-    font: 400 1.125rem/1.45 var(--fuente-ui);
-    font-size: clamp(1rem, .9rem + .45vw, 1.3125rem);
-  }
-  .portada .bajada strong { font-weight: 600; }
-  @media (max-width: 40rem) {
-    .portada { background-image: url("sitio/portada-chica.jpg"); background-position: 25% 50%; }
-    .portada .contenedor { padding-top: 2.25rem; padding-bottom: 2.5rem; }
-  }
-
-  /* ---------- Botones, como los del sitio ---------- */
-  .boton {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: .5rem;
-    padding: .9rem 1.75rem;
-    border: 0;
-    border-radius: 8px;
-    background: var(--verde);
-    color: var(--azul);
-    font: 600 1rem/1.1 var(--fuente-ui);
-    letter-spacing: .2px;
-    text-decoration: none;
-    cursor: pointer;
-    transition: background .2s ease;
-  }
-  .boton:hover { background: var(--verde-hover); }
-  .boton:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; }
-  .boton-borde {
-    display: inline-flex;
-    align-items: center;
-    gap: .5rem;
-    padding: .8rem 1.5rem;
-    border: 1px solid var(--azul);
-    border-radius: 10px;
-    background: transparent;
-    color: var(--azul);
-    font: 400 .9375rem/1.2 var(--fuente-ui);
-    text-decoration: none;
-    cursor: pointer;
-  }
-  .boton-borde:hover { background: var(--azul-fondo); }
-
-  /* ---------- La nota propia de la página, antes del pie ---------- */
-  .nota-pagina { background: var(--gris-fondo); border-top: 1px solid var(--linea); }
-  .nota-pagina .contenedor { padding-top: 1.5rem; padding-bottom: 1.6rem; }
-  .nota-pagina p { margin: 0; max-width: 52em; font: 400 .875rem/1.55 var(--fuente-ui); color: var(--texto-suave); }
-  .nota-pagina p + p { margin-top: .4rem; }
-  .nota-pagina a { color: var(--azul); font-weight: 600; text-underline-offset: .15em; }
-
-  /* ---------- Pie: la franja azul del sitio, solo con el logo ---------- */
-  .sitio-pie {
-    background: var(--azul);
-    padding: 2.5rem 0;
-    padding: clamp(1.75rem, 5vw, 3rem) 0;
-  }
-  .sitio-pie .contenedor { display: flex; justify-content: center; }
-  .pie-logo { display: block; width: 10rem; height: auto; }
-
-  /* ==========================================================================
-     Calendario académico
-     ========================================================================== */
-  :root {
-    /* Un color por tipo de fecha (los mismos de antes: se distinguen entre sí también con daltonismo).
-       Van de fondo, con la letra oscura encima. */
+    --tinta: #1a2466;        /* azul birome: todo el texto */
+    --tinta-suave: #4f5885;  /* texto secundario y lo que ya pasó */
+    --linea: #dfe3f1;        /* separación entre eventos */
+    --verde-fcncs: #1a8f5a;  /* el verde del logo de la facultad */
+    --verde-velo: rgba(26, 143, 90, .88);   /* el mismo verde con un 12 % de transparencia: la portada */
+    --verde-pie: rgba(22, 125, 78, .88);    /* en el pie, un punto más oscuro: así la letra chica en blanco se lee bien */
+    --amarillo: #ffe84a;     /* resaltador: lo que está en curso */
+    --rojo: #b3202c;         /* la línea de hoy */
+    /* Un color por tipo de fecha, como resaltadores: la letra va en azul encima.
+       Se eligieron para que se distingan entre sí también con daltonismo. */
     --c-examenes: #ff9f43;       /* naranja: turnos de exámenes */
     --c-feriados: #ff8fa3;       /* rosa, el rojo del almanaque: feriados y asuetos */
     --c-cursada: #9ee37d;        /* verde: inicio y fin de clases, recesos */
@@ -198,8 +78,11 @@
     --c-ingresantes: #6fe3d4;    /* turquesa: ingresantes */
     --c-docentes: #b8a0ff;       /* lila: docentes (programas, informes, cargos interinos) */
     --c-posgrado: #e6c99a;       /* arena: posgrado y extensión */
-    --sobre-color: #1d1f2b;      /* la letra sobre esos colores */
+    --fuente: "Archivo", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
   }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
   .cat-examenes { --cat: var(--c-examenes); }
   .cat-feriados { --cat: var(--c-feriados); }
   .cat-cursada { --cat: var(--c-cursada); }
@@ -208,19 +91,158 @@
   .cat-docentes { --cat: var(--c-docentes); }
   .cat-posgrado { --cat: var(--c-posgrado); }
 
-  /* El ciclo lectivo, cuando hay más de uno cargado: un recuadro con un <select> invisible encima. */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    margin: 0;
+    background: var(--fondo-tono);
+    color: var(--tinta);
+    font-family: var(--fuente);
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+  main { flex: 1 0 auto; }
+
+  /* ---------- La imagen de fondo: fija detrás de todo ---------- */
+
+  .fondo {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100vh;
+    height: 100lvh;   /* en el celular no cambia de tamaño cuando aparece o se va la barra del navegador */
+    overflow: hidden;
+    background: var(--fondo-tono);
+    pointer-events: none;
+  }
+  /* Celular y pantallas verticales: la imagen ocupa todo, con un velo oscuro más fuerte arriba, donde va el título. */
+  .fondo::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to bottom, rgba(0, 0, 0, .5), rgba(0, 0, 0, .45) 70%, rgba(0, 0, 0, .22) 90%, rgba(0, 0, 0, .3)),
+      var(--fondo-img) center / cover no-repeat;
+  }
+  /* Pantallas horizontales: la imagen entera a la derecha y, alrededor, la misma imagen desenfocada y más oscura. */
+  @media (min-aspect-ratio: 1/1) {
+    .fondo::before {
+      content: "";
+      position: absolute;
+      inset: -8%;
+      background: var(--fondo-img) center / cover no-repeat;
+      filter: blur(40px) brightness(.5) saturate(1.15);
+    }
+    .fondo::after {
+      left: auto;
+      width: 39.3vh;
+      background: linear-gradient(rgba(0, 0, 0, .18), rgba(0, 0, 0, .18)), var(--fondo-img) center / cover no-repeat;
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 28%);
+      mask-image: linear-gradient(to right, transparent, #000 28%);
+    }
+    @supports (aspect-ratio: 1 / 1) {
+      .fondo::after { width: auto; aspect-ratio: 735 / 1870; }
+    }
+  }
+
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Columna central. Cada franja de la página (portada, tapa, calendario, pie) tiene una adentro. */
+  .hoja {
+    max-width: 50rem;
+    margin: 0 auto;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+  @supports (width: clamp(1px, 2px, 3px)) {
+    .hoja { padding-left: clamp(1.25rem, 5vw, 3rem); padding-right: clamp(1.25rem, 5vw, 3rem); }
+  }
+
+  /* ---------- Portada ---------- */
+
+  .portada {
+    background: var(--verde-velo);
+    border-bottom: .3rem solid #000;
+    color: #fff;
+  }
+  .portada .hoja {
+    display: flex;
+    align-items: center;
+    padding-top: .7rem;
+    padding-bottom: .7rem;
+  }
+  /* El logo de la facultad, a la izquierda. */
+  .facu {
+    flex: 0 1 15.5rem;
+    min-width: 0;
+    font-size: 1.1875rem;   /* solo se ve si el logo no carga */
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .facu img { display: block; width: 100%; height: auto; }
+
+  /* ---------- La tapa: título, el día de hoy y lo que está pasando ---------- */
+
+  /* Sobre la imagen el texto va en blanco, con una sombra suave que lo despega del fondo. */
+  .tapa { color: #fff; }
+  .tapa h1, .tapa .frase { text-shadow: 0 1px 2px rgba(0, 0, 0, .55), 0 0 1.1em rgba(0, 0, 0, .4); }
+  .tapa .hoja { padding-top: 1.75rem; padding-bottom: 2.5rem; }
+  @supports (width: clamp(1px, 2px, 3px)) {
+    .tapa .hoja { padding-top: clamp(1.25rem, 4vw, 2.25rem); padding-bottom: clamp(2.25rem, 6vw, 3.5rem); }
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 3rem;
+    font-size: clamp(2.75rem, 1.5rem + 7vw, 4.5rem);
+    font-weight: 800;
+    font-stretch: 75%;
+    line-height: .95;
+    letter-spacing: -.015em;
+  }
+
+  .frase {
+    margin: .45em 0 0;
+    font-size: 1.625rem;
+    font-size: clamp(1.5rem, .95rem + 2.9vw, 2.125rem);
+    font-weight: 450;
+    font-stretch: 88%;
+    line-height: 1.35;
+  }
+  .frase + .frase { margin-top: .1em; }
+  .frase strong { font-weight: 750; }
+
+  /* El ciclo lectivo, cuando hay más de uno cargado: un recuadro como los de "Quiero Inscribirme",
+     con un <select> invisible encima que abre la lista del navegador. */
   .blanco {
     position: relative;
     display: inline-block;
-    padding: .05em .45em .1em;
-    border-radius: 8px;
+    padding: .04em .4em .08em;
+    border: .08em solid var(--tinta);
+    border-radius: .3em;
     background: var(--blanco);
-    color: var(--azul);
-    font-weight: 600;
-    line-height: 1.3;
+    box-shadow: 0 .1em 0 var(--tinta);
+    color: var(--tinta);
+    text-shadow: none;
+    font-weight: 750;
+    line-height: 1.22;
   }
-  .blanco .chev { width: .6em; height: .42em; margin-left: .25em; vertical-align: .12em; }
-  @media (hover: hover) { .blanco:hover { background: var(--azul-fondo); } }
+  .blanco .chev { width: .58em; height: .4em; margin-left: .22em; vertical-align: .12em; }
+  @media (hover: hover) {
+    .blanco:hover { background: #eef1ff; }
+  }
   .blanco select {
     position: absolute;
     top: 0;
@@ -230,141 +252,157 @@
     margin: 0;
     opacity: 0;
     cursor: pointer;
-    font: 400 1rem/1.3 var(--fuente-ui);
+    font: 400 1rem/1.3 var(--fuente);
   }
-  .blanco:focus-within { outline: 3px solid var(--verde); outline-offset: 3px; }
+  .blanco:focus-within { outline: 3px solid #fff; outline-offset: 3px; }
 
-  /* ---------- Aviso de fechas que cambiaron (mientras no hayan pasado) ---------- */
-  .avisos:empty { display: none; }
-  .cambios {
-    margin: 2rem 0 0;
-    padding: 1rem 1.25rem 1.1rem;
-    border: 1px solid #efc6c6;
-    border-left: 6px solid var(--rojo);
-    border-radius: 16px;
-    background: var(--blanco);
-    color: var(--texto);
-  }
-  .cambios[hidden] { display: none; }
-  .cambios .etiqueta { margin: 0; }
-  .cambios ul { margin: .55rem 0 0; padding: 0; list-style: none; }
-  .cambios li + li { margin-top: .6rem; }
-  .cambios .que { display: block; font-weight: 700; line-height: 1.3; }
-  .cambios .como { display: block; margin-top: .15rem; font: 400 .9375rem/1.45 var(--fuente-ui); color: var(--texto-suave); }
-  .cambios .como b { color: var(--texto); font-weight: 600; }
-
-  /* ---------- Lo que está pasando: una tarjeta por tipo de fecha, sobre la franja verde (como "Novedades") ---------- */
-  .franja { background: var(--verde); }
-  .franja .contenedor { padding-top: 2.25rem; padding-bottom: 2.5rem; }
-  .franja-titulo {
-    margin: 0 0 1.25rem;
-    color: var(--azul);
-    font-size: 1.75rem;
-    font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
-    font-weight: 700;
-    line-height: 1.15;
-  }
+  /* Arriba, una ficha por cada tipo de fecha que le importa a un alumno:
+     lo que está en curso o, si no hay nada en curso, lo próximo. */
+  .ahora { margin-top: 1.75rem; }
   .tablero {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
-    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18.5rem), 1fr));
+    gap: 1.1rem 1rem;
     margin: 0;
     padding: 0;
     list-style: none;
   }
+  .ficha:last-child:nth-child(odd) { grid-column: 1 / -1; }   /* si quedan en número impar, la última va a lo ancho */
   .ficha {
-    display: flex;
-    flex-direction: column;
     overflow: hidden;
-    border-radius: 16px;
+    border: .125rem solid var(--tinta);
+    border-radius: .6rem;
     background: var(--blanco);
-    color: var(--texto);
+    box-shadow: 0 .3rem 0 var(--tinta);
+    color: var(--tinta);
   }
-  /* Arriba, el tipo de fecha; debajo, una franja de su color (como el borde de color de las novedades del sitio). */
+  /* La franja de arriba, pintada con el color del tipo. */
   .ficha .rotulo {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: .5rem;
     margin: 0;
-    padding: .8rem 1rem .6rem;
-    border-bottom: 5px solid var(--cat);
-    font: 700 .875rem/1.2 var(--fuente-ui);
+    padding: .42rem 1.1rem .38rem;
+    border-bottom: .125rem solid var(--tinta);
+    background: var(--cat);
+    font-size: .8125rem;
+    font-weight: 800;
+    letter-spacing: .09em;
+    line-height: 1.2;
     text-transform: uppercase;
   }
-  .ficha .rotulo > span:first-child { display: flex; align-items: center; gap: .5rem; }
-  .ficha .rotulo > span:first-child::before { content: ""; flex: none; width: .7rem; height: .7rem; border-radius: 50%; background: var(--cat); }
-  .ficha .marcas { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .3rem; }
   .ficha .estado {
-    padding: .2rem .55rem .18rem;
-    border-radius: 6px;
-    background: var(--amarillo);
-    color: var(--texto);
+    padding: .14rem .45rem .1rem;
+    border-radius: .3rem;
+    background: var(--tinta);
+    color: #fff;
     font-size: .6875rem;
-    font-weight: 700;
     white-space: nowrap;
   }
-  .ficha .cuerpo { display: flex; flex: 1; flex-direction: column; padding: 1rem 1rem 1.1rem; }
+  .ficha .cuerpo { padding: .75rem 1.1rem 1rem; }
   .ficha .nombre {
     margin: 0;
-    font-size: 1.3125rem;
-    font-size: clamp(1.1875rem, 1.05rem + .5vw, 1.4375rem);
-    font-weight: 700;
-    line-height: 1.22;
+    font-size: 1.25rem;
+    font-size: clamp(1.1875rem, 1.05rem + .6vw, 1.4375rem);
+    font-weight: 750;
+    font-stretch: 88%;
+    line-height: 1.2;
     overflow-wrap: break-word;
   }
-  .ficha .cuando { margin: .6rem 0 0; font: 400 .9375rem/1.45 var(--fuente-ui); color: var(--texto-suave); }
-  .ficha .cuando b { color: var(--texto); font-weight: 600; }
+  .ficha .cuando { margin: .35rem 0 0; font-size: 1.0625rem; color: var(--tinta-suave); }
+  .ficha .cuando b { color: var(--tinta); font-weight: 750; }
+
   .ver-mas {
-    align-self: flex-start;
-    margin: auto 0 0;
-    padding: .9rem 0 0;
+    margin: .85rem 0 0;
+    padding: 0;
     border: 0;
     background: none;
-    color: var(--azul);
-    font: 600 .875rem/1.3 var(--fuente-ui);
+    color: var(--tinta);
+    font: 700 1rem/1.3 var(--fuente);
+    text-decoration: underline;
+    text-underline-offset: .18em;
     cursor: pointer;
   }
-  .ver-mas::after { content: " →"; }
-  .ver-mas:hover { text-decoration: underline; text-underline-offset: .2em; }
-  .ver-mas:focus-visible, .reintentar:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; }
+  .ver-mas:focus-visible, .reintentar:focus-visible { outline: 3px solid var(--verde-fcncs); outline-offset: 3px; }
 
   .ahora .espera, .ahora > .aviso {
     margin: 0;
     padding: 1.1rem 1.25rem;
-    border-radius: 16px;
+    border: .125rem solid var(--tinta);
+    border-radius: .6rem;
     background: var(--blanco);
-    color: var(--texto-suave);
-    font-family: var(--fuente-ui);
+    box-shadow: 0 .3rem 0 var(--tinta);
+    color: var(--tinta-suave);
   }
-  .ahora > .aviso { color: var(--texto); }
+  .ahora > .aviso { color: var(--tinta); }
   .ahora .espera::after {
     content: "";
     display: block;
     height: .3rem;
     margin-top: .7rem;
     border-radius: .2rem;
-    background: linear-gradient(90deg, var(--linea) 25%, var(--verde) 50%, var(--linea) 75%) 0 0 / 300% 100%;
+    background: linear-gradient(90deg, var(--linea) 25%, var(--c-inscripciones) 50%, var(--linea) 75%) 0 0 / 300% 100%;
     animation: espera 1.4s linear infinite;
   }
   @keyframes espera { to { background-position: -150% 0; } }
+
+  /* "Ir a hoy": flota abajo, al centro de la pantalla, y lleva hasta la línea de hoy en el calendario.
+     Se ve solo mientras esa línea no está a la vista; la flecha apunta hacia donde quedó (ver revisarIrHoy). */
+  .ir-hoy {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 1rem;
+    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    width: -webkit-max-content;
+    width: max-content;
+    margin: 0 auto;
+    padding: .4rem .85rem .42rem 1rem;
+    border: 1.5px solid var(--tinta);
+    border-radius: 99rem;
+    background: var(--blanco);
+    box-shadow: 0 .14rem 0 var(--tinta), 0 .45rem 1.2rem rgba(0, 0, 0, .22);
+    color: var(--tinta);
+    font: 650 .9375rem/1.2 var(--fuente);
+    cursor: pointer;
+    transition: opacity .25s ease, transform .25s ease, visibility 0s;
+  }
+  .ir-hoy svg { width: 1em; height: 1em; flex: none; transition: transform .25s ease; }
+  .ir-hoy.arriba svg { transform: rotate(180deg); }
+  .ir-hoy.oculto {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(.75rem);
+    transition: opacity .2s ease, transform .2s ease, visibility 0s .2s;
+  }
+  @media (hover: hover) {
+    .ir-hoy:hover { background: #eef1ff; }
+  }
+  .ir-hoy:active { transform: translateY(.1rem); box-shadow: 0 .04rem 0 var(--tinta), 0 .3rem .9rem rgba(0, 0, 0, .22); }
+  .ir-hoy:focus-visible { outline: 3px solid var(--verde-fcncs); outline-offset: 3px; }
 
   .aviso { margin: 0; font-weight: 600; }
   .aviso .reintentar { display: block; }
   .reintentar {
     display: inline-block;
     margin-top: .8rem;
-    padding: .75rem 1.4rem;
+    padding: .55em 1.2em;
     border: 0;
-    border-radius: 8px;
-    background: var(--verde);
-    color: var(--azul);
-    font: 600 .9375rem/1 var(--fuente-ui);
+    border-radius: .45rem;
+    background: var(--verde-fcncs);
+    box-shadow: 0 .2rem 0 #0b4a2e;
+    color: #fff;
+    font: 700 1rem/1 var(--fuente);
     cursor: pointer;
   }
-  .reintentar:hover { background: var(--verde-hover); }
+  .reintentar:active { transform: translateY(.1rem); box-shadow: 0 .1rem 0 #0b4a2e; }
 
-  /* Resaltador amarillo: lo que está en curso. */
+  /* Resaltador amarillo, como en "Quiero Inscribirme": lo que está en curso. */
   .res {
     padding: 0 .2em;
     margin: 0 -.2em;
@@ -380,85 +418,56 @@
   }
   @keyframes trazo { from { background-size: 0% 88%; } }
 
-  /* "Ir a hoy": flota abajo, al centro, y lleva hasta la línea de hoy. Se ve solo mientras esa línea
-     no está a la vista; la flecha apunta hacia donde quedó (ver revisarIrHoy). */
-  .ir-hoy {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 1rem;
-    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    gap: .45rem;
-    width: -webkit-max-content;
-    width: max-content;
-    margin: 0 auto;
-    padding: .55rem 1.1rem .55rem 1.25rem;
-    border: 1px solid var(--azul);
-    border-radius: 99rem;
-    background: var(--blanco);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
-    color: var(--azul);
-    font: 600 .9375rem/1.2 var(--fuente-ui);
-    cursor: pointer;
-    transition: opacity .25s ease, transform .25s ease, visibility 0s;
-  }
-  .ir-hoy svg { width: 1em; height: 1em; flex: none; transition: transform .25s ease; }
-  .ir-hoy.arriba svg { transform: rotate(180deg); }
-  .ir-hoy.oculto {
-    visibility: hidden;
-    opacity: 0;
-    transform: translateY(.75rem);
-    transition: opacity .2s ease, transform .2s ease, visibility 0s .2s;
-  }
-  @media (hover: hover) { .ir-hoy:hover { background: var(--azul-fondo); } }
-  .ir-hoy:active { transform: translateY(.1rem); }
-  .ir-hoy:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; }
+  /* ---------- El calendario (sobre blanco, para que los resaltadores se lean igual con cualquier fondo) ---------- */
 
-  /* ---------- El calendario ---------- */
-  .calendario .contenedor { padding-top: 2.5rem; padding-bottom: 3rem; }
+  .calendario {
+    background: var(--blanco);
+    border-top: 2px solid var(--tinta);
+    border-bottom: 2px solid var(--tinta);
+  }
+  .calendario .hoja { padding-top: 2rem; padding-bottom: 2.75rem; }
+
   .titulo {
     margin: 0;
-    color: var(--azul);
-    font-size: 1.75rem;
-    font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
-    font-weight: 700;
-    line-height: 1.15;
+    font-size: 1.875rem;
+    font-size: clamp(1.625rem, 1.15rem + 2.2vw, 2.25rem);
+    font-weight: 800;
+    font-stretch: 80%;
+    line-height: 1.05;
+    letter-spacing: -.01em;
   }
+
   .cuentas {
     display: flex;
     flex-wrap: wrap;
-    gap: .25rem 1.5rem;
-    margin: .7rem 0 0;
+    gap: .2rem 1.25rem;
+    margin: .6rem 0 0;
     padding: 0;
     list-style: none;
-    font: 400 .9375rem/1.4 var(--fuente-ui);
   }
-  .cuentas b { font-weight: 600; font-variant-numeric: tabular-nums; }
-  /* Puntito de color, como los de las secretarías en el menú del sitio. */
+  .cuentas b { font-weight: 800; font-variant-numeric: tabular-nums; }
+  /* Cuadradito de color, como en la leyenda de "Quiero Inscribirme". */
   .marca {
     display: inline-block;
-    width: .75em;
-    height: .75em;
-    margin-right: .45em;
-    border-radius: 50%;
+    width: .8em;
+    height: .8em;
+    margin-right: .4em;
+    border: 1.5px solid var(--tinta);
+    border-radius: 2px;
+    vertical-align: -.05em;
     background: var(--cat, var(--blanco));
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18);
-    vertical-align: -.02em;
   }
-  .marca.pasado { background: #c9cbd6; }
+  .marca.pasado { background: #c9cde0; }
   .marca.encurso { background: var(--amarillo); }
 
   /* La regla del ciclo: un tramo por mes, llena en verde hasta hoy. */
   .regla { position: relative; margin: 2.6rem 0 0; }
   .barra {
     position: relative;
-    height: .85rem;
-    border: 1px solid #c8ccf0;
-    border-radius: 99rem;
-    background: var(--azul-fondo);
+    height: 1rem;
+    border: 2px solid var(--tinta);
+    border-radius: .35rem;
+    background: var(--blanco);
     overflow: hidden;
   }
   .lleno {
@@ -467,18 +476,20 @@
     bottom: 0;
     left: 0;
     width: 0;
-    background: var(--verde);
+    background: var(--verde-fcncs);
     transition: width .9s cubic-bezier(.2, .7, .2, 1);
   }
-  .tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid rgba(31, 39, 200, .22); }
-  .tick.anio { border-left: 2px solid var(--azul); }
+  .tick { position: absolute; top: 0; bottom: 0; border-left: 1.5px solid rgba(26, 36, 102, .3); }
+  .tick.anio { border-left: 2px solid var(--tinta); }
   .regla .hoy {
     position: absolute;
     bottom: calc(100% + .15rem);
     transform: translateX(-50%);
     color: var(--rojo);
-    font: 700 .75rem/1 var(--fuente-ui);
-    letter-spacing: .06em;
+    font-size: .75rem;
+    font-weight: 800;
+    letter-spacing: .07em;
+    line-height: 1;
     text-transform: uppercase;
     white-space: nowrap;
   }
@@ -499,138 +510,174 @@
   .meses-regla {
     position: relative;
     height: 2.3rem;
-    margin-top: .35rem;
-    font: 400 .75rem/1.15 var(--fuente-ui);
-    color: var(--texto-suave);
+    margin-top: .3rem;
+    font-size: .75rem;
+    line-height: 1.15;
+    color: var(--tinta-suave);
   }
   .mes-regla { position: absolute; top: 0; text-align: center; }
   .mes-regla .corto { display: none; }
-  .mes-regla .anio { display: block; font-weight: 600; color: var(--texto); }
+  .mes-regla .anio { display: block; font-weight: 800; color: var(--tinta); }
   @media (max-width: 40rem) {
     .mes-regla .largo { display: none; }
     .mes-regla .corto { display: inline; }
   }
 
   /* ---------- Filtros ---------- */
-  .filtros-titulo { margin: 2.25rem 0 0; font: 400 .9375rem/1.4 var(--fuente-ui); color: var(--texto-suave); }
-  .filtros { display: flex; flex-wrap: wrap; gap: .55rem; margin: .65rem 0 0; }
+
+  .filtros-titulo { margin: 2.25rem 0 0; font-size: .9375rem; color: var(--tinta-suave); }
+  .filtros { display: flex; flex-wrap: wrap; gap: .55rem; margin: .55rem 0 0; }
   .filtro {
-    display: inline-flex;
-    align-items: center;
     margin: 0;
-    padding: .55em 1em;
-    border: 1px solid var(--azul);
-    border-radius: 10px;
+    padding: .5em .95em .55em;
+    border: 2px solid var(--tinta);
+    border-radius: .45rem;
     background: var(--blanco);
-    color: var(--azul);
-    font: 500 .9375rem/1.15 var(--fuente-ui);
+    box-shadow: 0 .18rem 0 var(--tinta);
+    color: var(--tinta);
+    font: 650 1rem/1.15 var(--fuente);
     cursor: pointer;
   }
-  .filtro[aria-pressed="true"] { background: var(--azul); color: #fff; }
-  .filtro[aria-pressed="true"] .marca { box-shadow: 0 0 0 1.5px #fff; }
-  @media (hover: hover) { .filtro:not([aria-pressed="true"]):hover { background: var(--azul-fondo); } }
-  .filtro:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; }
+  .filtro[aria-pressed="true"] { background: var(--tinta); color: #fff; }
+  .filtro .marca { margin-right: .45em; }
+  .filtro[aria-pressed="true"] .marca { border-color: #fff; }
+  @media (hover: hover) {
+    .filtro:not([aria-pressed="true"]):hover { background: #eef1ff; }
+  }
+  .filtro:active { transform: translateY(.12rem); box-shadow: 0 .06rem 0 var(--tinta); }
+  .filtro:focus-visible { outline: 3px solid var(--verde-fcncs); outline-offset: 3px; }
 
   /* ---------- La lista, mes por mes ---------- */
-  #timelineContainer { max-width: 54rem; }
+
   .mes { margin-top: 2.25rem; }
   .mes-titulo {
     display: flex;
     align-items: baseline;
-    gap: .5rem;
+    gap: .45rem;
     margin: 0;
-    padding-bottom: .35rem;
-    border-bottom: 2px solid var(--azul);
-    color: var(--azul);
+    padding-bottom: .3rem;
+    border-bottom: 2px solid var(--tinta);
     font-size: 1.5rem;
-    font-size: clamp(1.375rem, 1.15rem + 1vw, 1.75rem);
-    font-weight: 700;
-    line-height: 1.15;
+    font-size: clamp(1.4rem, 1.1rem + 1.4vw, 1.875rem);
+    font-weight: 800;
+    font-stretch: 80%;
+    line-height: 1.1;
   }
-  .mes-titulo .anio { font-weight: 400; color: var(--texto-suave); }
+  .mes-titulo .anio { font-weight: 450; color: var(--tinta-suave); }
 
   .eventos { list-style: none; margin: 0; padding: 0; }
   .ev {
     display: grid;
-    grid-template-columns: 3.5rem minmax(0, 1fr);
-    gap: 0 1rem;
-    padding: .85rem 0;
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+    gap: 0 .9rem;
+    padding: .8rem 0;
     border-bottom: 1px solid var(--linea);
   }
   .eventos > li:last-child { border-bottom: 0; }
-  /* A la izquierda, como una hoja de almanaque: el número y el día de la semana en que empieza,
-     con el color del tipo de fecha. */
+  /* A la izquierda, como en una hoja de almanaque: el número y el día de la semana en que empieza,
+     pintados con el color del tipo de fecha. */
   .ev .dia {
     align-self: start;
-    padding: .45rem 0 .5rem;
-    border-radius: 12px;
-    background: var(--gris-fondo);
-    color: var(--sobre-color);
+    padding: .3rem 0 .32rem;
+    border: 2px solid transparent;
+    border-radius: .45rem;
     text-align: center;
     line-height: 1;
   }
-  .ev.color .dia { background: var(--cat); }
-  .ev.pasado .dia { opacity: .45; }
+  .ev.color .dia { border-color: var(--tinta); background: var(--cat); box-shadow: 0 .15rem 0 var(--tinta); }
+  .ev.color .sem { color: var(--tinta); }
+  .ev.pasado .dia { opacity: .5; }
   .ev .num {
     display: block;
-    font: 700 1.625rem/1 var(--fuente-ui);
+    font-size: 2rem;
+    font-weight: 800;
+    font-stretch: 75%;
     font-variant-numeric: tabular-nums;
   }
   .ev .sem {
     display: block;
-    margin-top: .3rem;
-    font: 600 .6875rem/1 var(--fuente-ui);
-    letter-spacing: .06em;
+    margin-top: .2rem;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .08em;
     text-transform: uppercase;
+    color: var(--tinta-suave);
   }
   .ev .nombre {
     margin: 0;
     font-size: 1.125rem;
-    font-size: clamp(1.0625rem, 1rem + .3vw, 1.1875rem);
-    font-weight: 600;
+    font-size: clamp(1.0625rem, 1rem + .35vw, 1.1875rem);
+    font-weight: 700;
+    font-stretch: 92%;
     line-height: 1.32;
     overflow-wrap: break-word;
   }
-  .ev .cuando { margin: .25rem 0 0; font: 400 .875rem/1.45 var(--fuente-ui); color: var(--texto-suave); }
-  .ev .rel { font-weight: 600; color: var(--texto); }
-  .ev.pasado .nombre, .ev.pasado .rel { font-weight: 500; color: #8a8a8a; }
+  .ev .cuando { margin: .2rem 0 0; font-size: .9375rem; color: var(--tinta-suave); }
+  .ev .rel { font-weight: 700; color: var(--tinta); }
+  .ev.pasado .num, .ev.pasado .nombre, .ev.pasado .rel { font-weight: 500; color: var(--tinta-suave); }
 
-  /* Fecha cambiada durante el año: la que había (más chica y en gris), una flecha y la nueva;
-     junto al nombre, el aviso "Cambió de fecha"; abajo, "Antes: …" en gris. */
+  /* Fecha cambiada durante el año: a la izquierda, la que había (más chica, en gris y en un tono más claro), una flecha
+     y la nueva; junto al nombre, el aviso "Cambió de fecha"; abajo, "Antes: …" en gris. */
   .ev.cambiada { grid-template-columns: auto minmax(0, 1fr); }
-  .ev .hojitas { display: flex; align-items: center; gap: .35rem; align-self: start; }
-  .ev .hojitas .dia { width: 3.5rem; }
-  .ev .hojitas .dia.vieja { width: 2.6rem; padding: .3rem 0 .32rem; }
-  .ev .dia.vieja, .ev.color .dia.vieja {
-    border: 1.5px dashed #a9abb8;
+  .ev .hojitas { display: flex; align-items: center; gap: .3rem; align-self: start; }
+  .ev .hojitas .dia { width: 3.25rem; }
+  .ev .hojitas .dia.vieja { width: 2.5rem; padding: .25rem 0 .27rem; }
+  .ev.color .dia.vieja {
+    border: 1.5px dashed var(--tinta-suave);
     background: var(--blanco);
-    background: color-mix(in srgb, var(--cat, #f5f6fa) 28%, #fff);
-    color: var(--texto-suave);
+    background: color-mix(in srgb, var(--cat) 30%, #fff);
+    box-shadow: none;
   }
-  .ev .dia.vieja .num { font-size: 1.25rem; font-weight: 600; }
-  .ev .dia.vieja .sem { margin-top: .2rem; font-size: .5625rem; }
+  .ev .dia.vieja .num {
+    font-size: 1.375rem;
+    font-weight: 700;
+    color: var(--tinta-suave);
+  }
+  .ev .dia.vieja .sem { margin-top: .15rem; font-size: .625rem; color: var(--tinta-suave); }
   .ev .hojitas .flecha { flex: none; width: 1rem; height: 1rem; color: var(--rojo); }
   .etiqueta.cambio, .estado.cambio { border-color: var(--rojo); background: var(--rojo); color: #fff; }
-  .ev .nombre .etiqueta.cambio { vertical-align: .15em; }
-  .antes { margin: .2rem 0 0; font: 400 .8125rem/1.4 var(--fuente-ui); color: var(--texto-suave); }
-  .ficha .antes { margin-top: .3rem; font-size: .875rem; }
+  .ev .nombre .etiqueta.cambio { vertical-align: .18em; }
+  .antes { margin: .15rem 0 0; font-size: .875rem; color: var(--tinta-suave); }
+  .ficha .antes { margin-top: .25rem; font-size: .9375rem; }
+  .ficha .rotulo .marcas { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .3rem; }
 
-  /* Lo de docentes y posgrado lleva su color, pero va más chico, para que resalte lo que le importa a un alumno. */
-  .ev.quieto { padding: .6rem 0; }
-  .ev.quieto .dia { padding: .35rem 0 .4rem; }
-  .ev.quieto .num { font-size: 1.25rem; }
-  .ev.quieto .sem { font-size: .625rem; }
-  .ev.quieto .nombre { font-size: .9375rem; font-weight: 500; color: var(--texto-suave); }
-  .ev.quieto .cuando { font-size: .8125rem; }
-  .ev.quieto .rel { font-weight: 500; color: var(--texto-suave); }
+  /* Arriba, el aviso de las fechas que cambiaron (mientras no hayan pasado). */
+  .cambios {
+    margin: 1.5rem 0 0;
+    padding: .8rem 1.1rem .9rem;
+    border: .125rem solid var(--tinta);
+    border-left: .45rem solid var(--rojo);
+    border-radius: .6rem;
+    background: var(--blanco);
+    box-shadow: 0 .3rem 0 var(--tinta);
+    color: var(--tinta);
+  }
+  .cambios[hidden] { display: none; }
+  .cambios .etiqueta { margin: 0; }
+  .cambios ul { margin: .45rem 0 0; padding: 0; list-style: none; }
+  .cambios li + li { margin-top: .5rem; }
+  .cambios .que { display: block; font-weight: 750; line-height: 1.3; }
+  .cambios .como { display: block; margin-top: .1rem; color: var(--tinta-suave); }
+  .cambios .como b { color: var(--tinta); font-weight: 750; }
+
+  /* Lo de docentes y posgrado lleva su color, pero va más chico y sin relieve, para que resalte lo que le importa a un alumno. */
+  .ev.quieto { padding: .55rem 0; }
+  .ev.quieto .num { font-size: 1.375rem; font-weight: 700; color: var(--tinta-suave); }
+  .ev.quieto.color .dia { border-width: 1.5px; box-shadow: none; }
+  .ev.quieto.color .num { color: var(--tinta); }
+  .ev.quieto .nombre { font-size: .9375rem; font-weight: 500; font-stretch: 100%; color: var(--tinta-suave); }
+  .ev.quieto .cuando { font-size: .875rem; }
+  .ev.quieto .rel { font-weight: 600; color: var(--tinta-suave); }
   .etiqueta {
     display: inline-block;
     margin-right: .5em;
-    padding: .05em .45em;
-    border: 1px solid #b9bac4;
-    border-radius: 6px;
-    font: 600 .6875rem/1.5 var(--fuente-ui);
-    letter-spacing: .04em;
+    padding: 0 .4em;
+    border: 1px solid var(--tinta-suave);
+    border-radius: .25rem;
+    font-size: .6875rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    line-height: 1.5;
     text-transform: uppercase;
     vertical-align: .08em;
   }
@@ -643,8 +690,10 @@
     margin: .3rem 0;
     padding: .25rem 0;
     color: var(--rojo);
-    font: 700 .8125rem/1.2 var(--fuente-ui);
-    letter-spacing: .06em;
+    font-size: .8125rem;
+    font-weight: 800;
+    letter-spacing: .07em;
+    line-height: 1.2;
     text-transform: uppercase;
   }
   .hoy-linea::before { content: ""; flex: none; width: .6rem; height: .6rem; border-radius: 50%; background: var(--rojo); }
@@ -655,74 +704,100 @@
   div.hoy-linea { margin-top: 1.75rem; }
 
   .nada, .falla { margin: 2rem 0 0; font-size: 1.125rem; }
-  .falla .detalle { margin: .5rem 0 0; max-width: 38em; font-size: .9375rem; color: var(--texto-suave); }
+  .falla .detalle { margin: .5rem 0 0; max-width: 38em; font-size: .9375rem; color: var(--tinta-suave); }
   .falla code { overflow-wrap: anywhere; }
-  .cargando-lista { margin: 2rem 0 0; color: var(--texto-suave); font-family: var(--fuente-ui); }
+  .cargando-lista { margin: 2rem 0 0; color: var(--tinta-suave); }
 
-  .nota-pagina { padding-bottom: 3rem; }   /* abajo, lugar para "Ir a hoy" sin tapar la letra */
+  /* ---------- Pie ---------- */
+
+  .pie {
+    background: var(--verde-pie);
+    border-top: .3rem solid #000;
+    color: #fff;
+    font-size: .8125rem;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, .25);
+  }
+  .pie .hoja { padding-top: 1.1rem; padding-bottom: 4rem; }   /* abajo, lugar para "Ir a hoy" sin tapar la letra */
+  .pie p { margin: 0; max-width: 40em; }
+  /* Última línea del pie: el calendario en PDF y, a la derecha, la universidad: primero las letras y después el logo. */
+  .pie .firma {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: .4rem;
+  }
+  .uni {
+    display: flex;
+    flex: none;
+    align-items: center;
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 800;
+    margin-left: auto;
+    letter-spacing: .03em;
+    line-height: 1;
+  }
+  .uni img { width: 1.75rem; height: auto; margin-left: .45rem; }
+  .pie a { color: #fff; font-weight: 700; text-underline-offset: .15em; white-space: nowrap; }
+  .pie a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
   @media (max-width: 30rem) {
-    .contenedor { padding-left: 1rem; padding-right: 1rem; }
-    .filtro { padding: .5em .8em; font-size: .875rem; }
-    .ev { grid-template-columns: 3rem minmax(0, 1fr); gap: 0 .8rem; }
-    .ev .num { font-size: 1.4375rem; }
-    .ev.quieto .num { font-size: 1.125rem; }
-    .ev .hojitas { gap: .25rem; }
-    .ev .hojitas .dia { width: 3rem; }
-    .ev .hojitas .dia.vieja { width: 2.25rem; }
-    .ev .dia.vieja .num { font-size: 1.0625rem; }
+    .filtro { padding: .45em .75em .5em; font-size: .9375rem; }
+    .ev { grid-template-columns: 2.6rem minmax(0, 1fr); gap: 0 .75rem; }
+    .ev .num { font-size: 1.75rem; }
+    .ev.quieto .num { font-size: 1.25rem; }
+    .ev .hojitas { gap: .2rem; }
+    .ev .hojitas .dia { width: 2.6rem; }
+    .ev .hojitas .dia.vieja { width: 2.1rem; }
+    .ev .dia.vieja .num { font-size: 1.125rem; }
     .ev .hojitas .flecha { width: .85rem; height: .85rem; }
     .cambios { padding-left: .9rem; padding-right: .9rem; }
-    .tablero { gap: 1rem; }
+    .ficha .rotulo, .ficha .cuerpo { padding-left: 1rem; padding-right: 1rem; }
+    .pie .firma { gap: .75rem; }
+    .uni { font-size: .875rem; }
+    .uni img { width: 1.5rem; margin-left: .4rem; }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .ficha.encurso .res, .ev.encurso:not(.quieto) .res { animation: none; }
     .ahora .espera::after { animation: none; }
     .lleno { transition: none; }
-    .ir-hoy:active, .ir-hoy.oculto { transform: none; }
-    .ir-hoy, .ir-hoy.oculto, .ir-hoy svg, .boton { transition: none; }
+    .filtro:active, .reintentar:active, .ir-hoy:active, .ir-hoy.oculto { transform: none; }
+    .ir-hoy, .ir-hoy.oculto, .ir-hoy svg { transition: none; }
   }
 </style>
 </head>
 <body>
 
-<!-- ===================== Cabecera con el diseño del sitio nuevo de la Facultad =====================
-     Solo el logo: sin enlaces ni datos del sitio, que todavía está en prueba.
-     Si esta página se incorpora dentro del sitio, este bloque y el pie sobran: el sitio pone los suyos. -->
-<header class="sitio-cab">
-  <div class="fila">
-    <img class="sitio-logo" src="sitio/logo-fcncs-blanco.png" width="587" height="166" alt="FCNCS, Facultad de Ciencias Naturales y Ciencias de la Salud">
+<div class="fondo" aria-hidden="true"></div>
+
+<header class="portada">
+  <div class="hoja">
+    <!-- El logo va en la misma carpeta que esta página. Si no está, queda el nombre en texto. -->
+    <div class="facu"><img src="logo-fcncs.png" alt="FCNCS, Facultad de Ciencias Naturales y Ciencias de la Salud" width="913" height="264" onerror="this.parentNode.textContent='Facultad de Ciencias Naturales y Ciencias de la Salud'"></div>
   </div>
 </header>
-<!-- ===================== Fin de la cabecera ===================== -->
 
 <main>
-  <section class="portada">
-    <div class="contenedor">
-      <h1>Calendario académico</h1>
-      <p class="bajada">Ciclo lectivo <span id="ciclo"><strong>2026</strong></span> · Hoy es <strong id="hoy">…</strong>.</p>
-    </div>
-  </section>
+  <div class="tapa">
+    <div class="hoja">
+      <h1>Calendario Académico</h1>
+      <p class="frase">Ciclo lectivo <span id="ciclo"><strong>2026</strong></span></p>
+      <p class="frase">Hoy es <strong id="hoy">…</strong>.</p>
+      <button type="button" class="ir-hoy oculto" id="irHoy">Ir a hoy<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v14.5M5.5 12.5 12 19l6.5-6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 
-  <div class="contenedor avisos">
-    <section class="cambios" id="cambios" aria-label="Fechas que cambiaron" hidden></section>
-  </div>
+      <section class="cambios" id="cambios" aria-label="Fechas que cambiaron" hidden></section>
 
-  <section class="franja" aria-labelledby="titulo-ahora">
-    <div class="contenedor">
-      <h2 class="franja-titulo" id="titulo-ahora">En curso y lo que viene</h2>
       <section class="ahora" id="ahora" aria-label="En curso y lo próximo de cada tipo de fecha" aria-live="polite">
         <p class="espera">Cargando el calendario…</p>
       </section>
-      <noscript><p>Esta página necesita JavaScript para mostrar el calendario.</p></noscript>
+      <noscript><p class="frase">Esta página necesita JavaScript para mostrar el calendario.</p></noscript>
     </div>
-  </section>
-
-  <button type="button" class="ir-hoy oculto" id="irHoy">Ir a hoy<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v14.5M5.5 12.5 12 19l6.5-6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
 
   <section class="calendario" aria-labelledby="titulo-progreso">
-    <div class="contenedor">
+    <div class="hoja">
       <h2 class="titulo" id="titulo-progreso">Progreso del año académico</h2>
       <ul class="cuentas">
         <li><span class="marca pasado"></span><b id="pastCount">0</b> pasados</li>
@@ -754,27 +829,22 @@
   </section>
 </main>
 
-<section class="nota-pagina" aria-label="Sobre esta página">
-  <div class="contenedor">
+<footer class="pie">
+  <div class="hoja">
     <p>Esta página muestra las fechas del calendario académico de la Facultad y se actualiza sola cada día. Última actualización: <span id="lastUpdate">--</span>.</p>
-    <p id="lineaPdf" hidden>Calendario oficial: <a id="pdfLink" target="_blank" rel="noopener">Resolución del calendario académico</a> (PDF).</p>
-  </div>
-</section>
-
-<!-- ===================== Pie con el diseño del sitio nuevo: solo el logo, sin datos ===================== -->
-<footer class="sitio-pie">
-  <div class="contenedor">
-    <img class="pie-logo" src="sitio/logo-fcncs-blanco.png" width="587" height="166" alt="FCNCS, Facultad de Ciencias Naturales y Ciencias de la Salud" loading="lazy">
+    <div class="firma">
+      <p id="lineaPdf" hidden>Calendario oficial: <a id="pdfLink" target="_blank" rel="noopener">Resolución del calendario académico</a> (PDF).</p>
+      <div class="uni">
+        <span>UNPSJB</span>
+        <img src="logo_s.png" alt="Universidad Nacional de la Patagonia San Juan Bosco" width="36" height="45" onerror="this.remove()">
+      </div>
+    </div>
   </div>
 </footer>
-<!-- ===================== Fin del pie ===================== -->
 
 <script>
 (() => {
   "use strict";
-
-  // Autoría (también al principio del archivo y en <meta name="author">).
-  console.info("Calendario académico · FCNyCS – UNPSJB\nAutor: Cristian Ariel Galego.⁠​‌​​​​‌‌​‌​​​​​‌​‌​​​‌‌‌​​‌​‌‌​‌​​‌‌​​‌​​​‌‌​​​​​​‌‌​​‌​​​‌‌​‌‌​⁠ Desarrollado con asistencia de Claude (IA de Anthropic).");
 
   // =====================================================
   // 🔧 CONFIGURACIÓN - MODIFICA AQUÍ PARA CAMBIAR EL AÑO
