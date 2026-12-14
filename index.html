@@ -783,7 +783,7 @@
   <div class="tapa">
     <div class="hoja">
       <h1>Calendario Académico</h1>
-      <p class="frase">Ciclo lectivo <span id="ciclo"><strong>2026</strong></span></p>
+      <p class="frase">Ciclo lectivo <span id="ciclo"><strong>2027</strong></span></p>
       <p class="frase">Hoy es <strong id="hoy">…</strong>.</p>
       <button type="button" class="ir-hoy oculto" id="irHoy">Ir a hoy<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v14.5M5.5 12.5 12 19l6.5-6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 
@@ -850,24 +850,33 @@
   // 🔧 CONFIGURACIÓN - MODIFICA AQUÍ PARA CAMBIAR EL AÑO
   // =====================================================
   const SHEET_CONFIG = {
-    // ID de tu hoja de cálculo de Google Sheets
+    // ID de la hoja de cálculo de Google Sheets: la que se usa para cada año que no indique otra.
+    // Cada hoja de cálculo tiene que estar compartida como "Cualquier persona con el enlace: Lector".
     spreadsheetId: "1e6Bud3JX10s-MKOKvDmde7p7pXgrtTakXJf7fD60XEk",
 
     // Hojas disponibles con su año correspondiente.
+    // spreadsheetId: si ese año está en otra hoja de cálculo (cada año tiene la suya).
+    // gid: el número de la pestaña, el que aparece en el enlace después de "gid=". Si está, la página busca la
+    // pestaña por ese número y no por su nombre, así se puede renombrar la pestaña sin que la página deje de leerla.
     // resolucion y pdf: la resolución que fija el calendario de ese año y su PDF (el del botón "Calendario académico"
     // de taplink.cc/fcnycs). Van en el pie. La página lee la hoja, no el PDF: si sale una rectificación, hay que
     // corregir también la hoja.
     sheets: {
       "2026": {
+        spreadsheetId: "1Vs1uwOuLp7zhsQvP4RKUzoDNs-74GDa-BAg1nD4ip8c",   // CALENDARIO ACADEMICO 2026
         sheetName: "2026", year: 2026,
         resolucion: "Resolución DFCNyCS Nº 50/2026",
         pdf: "https://drive.google.com/file/d/1jFG3ht8qOyxnV850WM7kuRNpE_FCWUNR/view"
       },
-      // "2027": { sheetName: "2027", year: 2027, resolucion: "Resolución … Nº …/…", pdf: "" },
+      "2027": {
+        // CALENDARIO ACADEMICO 2027 (la hoja de cálculo de arriba), primera pestaña.
+        gid: 0, year: 2027,
+        resolucion: "", pdf: ""   // cuando esté la resolución del calendario 2027, van acá su número y su PDF
+      }
     },
 
     // Año seleccionado por defecto
-    defaultYear: "2026",
+    defaultYear: "2027",
 
     // Al abrir la página, ¿baja sola hasta la línea de hoy? (true: sí; false: queda arriba y se usa "Ir a hoy").
     bajarAlAbrir: false
@@ -1464,8 +1473,11 @@
     googleListo().then(() => {
       const hoja = SHEET_CONFIG.sheets[anioActual];
       // headers=1: la primera fila de la hoja son los títulos de las columnas ("Fecha", "Acontecimiento", "Fecha modificada").
+      // La hoja de cálculo de ese año (o la general) y la pestaña: por su número (gid) si lo tiene; si no, por su nombre.
+      const planilla = hoja.spreadsheetId || SHEET_CONFIG.spreadsheetId;
+      const pestana = hoja.gid != null ? "gid=" + encodeURIComponent(hoja.gid) : "sheet=" + encodeURIComponent(hoja.sheetName);
       const query = new google.visualization.Query(
-        "https://docs.google.com/spreadsheets/d/" + SHEET_CONFIG.spreadsheetId + "/gviz/tq?headers=1&sheet=" + encodeURIComponent(hoja.sheetName)
+        "https://docs.google.com/spreadsheets/d/" + planilla + "/gviz/tq?headers=1&" + pestana
       );
       query.setTimeout(30);
       query.send((respuesta) => { if (id === consulta) recibir(respuesta, hoja, opc); });
